@@ -13,6 +13,11 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
 app.listen(PORT, () => {
   console.log(`Server chal raha hai port ${PORT} pe`);
 });

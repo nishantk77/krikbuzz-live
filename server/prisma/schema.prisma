@@ -1,0 +1,30 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Database schema. Each model is one table.
+// used by the app (pooled connection)
+// used by "prisma db push"
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") 
+  directUrl = env("DIRECT_URL") 
+}
+
+enum Role {
+  fan
+  admin
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(fan)
+  createdAt    DateTime @default(now())
+
+  @@map("users")
+}

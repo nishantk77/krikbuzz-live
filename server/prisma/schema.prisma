@@ -1,16 +1,13 @@
+// Database schema. Each model is one table.
 
 generator client {
   provider = "prisma-client-js"
 }
 
-// Database schema. Each model is one table.
-// used by the app (pooled connection)
-// used by "prisma db push"
-
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL") 
-  directUrl = env("DIRECT_URL") 
+  url       = env("DATABASE_URL") // used by the app (pooled connection)
+  directUrl = env("DIRECT_URL")   // used by "prisma db push"
 }
 
 enum Role {
@@ -26,5 +23,88 @@ model User {
   role         Role     @default(fan)
   createdAt    DateTime @default(now())
 
+  predictions Prediction[]
+  messages    ChatMessage[]
+
   @@map("users")
+}
+
+// The demo match loops forever. "cycle" counts how many times it has restarted.
+model Match {
+  id        String   @id
+  teamA     String
+  teamB     String
+  cycle     Int      @default(0)
+  status    String   @default("live")
+  createdAt DateTime @default(now())
+
+  @@map("matches")
+}
+
+// One row per delivery. "seq" only ever goes up for a match, even across cycles.
+model Ball {
+  id         Int      @id @default(autoincrement())
+  matchId    String
+  seq        Int
+  cycle      Int
+  innings    Int
+  over       Int
+  ball       Int
+  legal      Boolean
+  batter     String
+  bowler     String
+  runs       Int
+  extras     Int
+  extraType  String?
+  wicket     Boolean
+  wicketType String?
+  commentary String?
+  score      Json
+  createdAt  DateTime @default(now())
+
+  @@unique([matchId, seq])
+  @@index([matchId, cycle, innings])
+  @@index([createdAt])
+  @@map("balls")
+}
+
+// The unique rule stops a fan from predicting the same over twice.
+model Prediction {
+  id        Int      @id @default(autoincrement())
+  matchId   String
+  cycle     Int
+  innings   Int
+  over      Int
+  userId    Int
+  bucket    String
+  points    Int?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, cycle, innings, over, userId])
+  @@index([matchId, userId])
+  @@map("predictions")
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  matchId   String
+  userId    Int
+  text      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@map("chat_messages")
+}
+
+// Commentary lines already written by the LLM, keyed by the ball facts it was given.
+model CommentaryCache {
+  key       String   @id
+  line      String
+  createdAt DateTime @default(now())
+
+  @@map("commentary_cache")
 }

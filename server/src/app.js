@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
-import { requireAuth, requireAdmin } from "./middleware/auth.js";
+import matchRoutes from "./routes/matches.js";
 import { sendError } from "./lib/errors.js";
 
 const app = express();
@@ -20,14 +20,13 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 
-app.post("/api/matches/:id/simulate", requireAuth, requireAdmin, (req, res) => {
-  res.json({ status: "running", matchId: req.params.id });
-});
+app.use("/api/matches", matchRoutes);
 
 app.use((req, res) => {
   sendError(res, 404, "NOT_FOUND", "Route not found");
 });
 
+// Any error that was not handled above ends up here.
 app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") {
     return sendError(res, 400, "INVALID_JSON", "Body is not valid JSON");
@@ -37,6 +36,3 @@ app.use((err, req, res, next) => {
 });
 
 export default app;
-
-// For now this only shows the role check. It will be connected to the simulator later.
-// Any error that was not handled above ends up here.

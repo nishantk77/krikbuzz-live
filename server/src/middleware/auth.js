@@ -1,21 +1,16 @@
-// Creates the token a user gets after signup or login.
-// Reads the "Authorization: Bearer <token>" header and verifies the token.
-// Runs after requireAuth. The role is checked on the server, never trusted from the client.
-
-
 import jwt from "jsonwebtoken";
 import { sendError } from "../lib/errors.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
-// user get token after user login or signup
+// Creates the token a user gets after signup or login.
 export function signToken(user) {
   return jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
     expiresIn: "7d",
   });
 }
 
-// Header "Authorization: Bearer <token>" reads and checks token
+// Reads the "Authorization: Bearer <token>" header and verifies the token.
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || "";
   const [type, token] = header.split(" ");
@@ -33,7 +28,7 @@ export function requireAuth(req, res, next) {
   }
 }
 
-
+// Runs after requireAuth. The role is checked on the server, never trusted from the client.
 export function requireAdmin(req, res, next) {
   if (req.user.role !== "admin") {
     return sendError(res, 403, "FORBIDDEN", "Admin only");

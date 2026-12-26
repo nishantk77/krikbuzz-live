@@ -5,6 +5,9 @@ import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { sendError, sendValidationError } from "../lib/errors.js";
 import { toBallMessage } from "../lib/ball.js";
 import { startSimulator, simulatorStatus } from "../sim/simulator.js";
+import predictionRoutes from "./predictions.js";
+import chatRoutes from "./chat.js";
+import askRoutes from "./ask.js";
 
 const router = Router();
 
@@ -68,5 +71,10 @@ router.post("/:id/simulate", requireAuth, requireAdmin, async (req, res) => {
   }
   res.json(await startSimulator());
 });
+
+// Predictions, leaderboard and chat all live under /api/matches/:id
+router.use("/:id", predictionRoutes);
+router.use("/:id", chatRoutes);
+router.use("/:id", askRoutes);
 
 export default router;

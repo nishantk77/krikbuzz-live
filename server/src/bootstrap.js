@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "./db.js";
 import { registerMatch } from "./realtime/hub.js";
 import { TEAMS } from "./sim/teams.js";
+import { loadCommentaryCache } from "./ai/commentary.js";
 
 // Test logins listed in the README. An admin is only created here, never through signup.
 const TEST_USERS = [
@@ -17,6 +18,7 @@ export async function bootstrap() {
     create: { id: "demo", teamA: TEAMS.A.name, teamB: TEAMS.B.name },
   });
   registerMatch("demo");
+  await loadCommentaryCache();
 
   for (const user of TEST_USERS) {
     const existing = await prisma.user.findUnique({ where: { email: user.email } });

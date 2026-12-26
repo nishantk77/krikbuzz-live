@@ -1,7 +1,7 @@
 import { prisma } from "../db.js";
 import { broadcast } from "../realtime/hub.js";
 import { toBallMessage } from "../lib/ball.js";
-import { templateCommentary } from "../lib/commentary.js";
+import { instantCommentary, commentaryFor } from "../ai/commentary.js";
 import { scoreOver, getLeaderboard } from "../services/predictions.js";
 import { TEAMS } from "./teams.js";
 import {
@@ -85,6 +85,20 @@ async function finishInnings(score) {
   await startNewCycle();
 }
 
+// Runs after the ball has gone out, so a slow or failed LLM call never delays the feed.
+async function addCommentary(row) {
+  try {
+    const { line, source } = await commentaryFor(row);
+    await prisma.ball.update({
+      where: { matchId_seq: { matchId: row.matchId, seq: row.seq } },
+      data: { commentary: line },
+    });
+    broadcast(row.matchId, { type: "commentary", ballSeq: row.seq, line, source });
+  } catch (err) {
+    console.error("Commentary failed:", err.message);
+  }
+}
+
 async function tick() {
   if (sim.busy) return;
   sim.busy = true;
@@ -103,13 +117,17 @@ async function tick() {
         seq: sim.seq + 1,
         cycle: sim.cycle,
         ...facts,
-        commentary: templateCommentary(facts),
+        // A cached or template line goes out with the ball. An LLM line follows later.
+        commentary: instantCommentary(facts),
         score,
+        // The time is taken from this server's clock, the same clock the fans are compared with.
+        createdAt: new Date(),
       },
     });
     sim.seq = row.seq;
     sim.innings = draft;
     broadcast(sim.matchId, toBallMessage(row));
+    if (!row.commentary) addCommentary(row);
 
     if (ended.overEnded) await finishOver(facts.innings, ended.over, ended.overRuns);
     if (ended.inningsEnded) await finishInnings(score);
